@@ -13,9 +13,15 @@ Before shipping an inference optimization, validate:
 - [ ] **Cost-per-query** — end-to-end cost per query (compute, memory, and fleet utilization) improves, not only kernel time.
 - [ ] **Canary / rollback** — the change is rolled out behind a canary with clear success metrics, automatic rollback triggers, and a tested rollback path.
 
+See [CHECKLIST.md](CHECKLIST.md) for the full table.
+
 ## Benchmarks
 
-- Triton kernels on public hardware — coming soon. Benchmarks will be reproducible on publicly available hardware with documented shapes, tolerances, and measurement methodology.
+Triton kernels on public hardware. Each benchmark checks correctness against a PyTorch reference (including non-power-of-two shapes) before reporting median/p95 latency via `triton.testing.do_bench`. See [benchmarks/README.md](benchmarks/README.md) for methodology.
+
+- [`benchmarks/softmax_triton.py`](benchmarks/softmax_triton.py) — row-wise softmax vs. `torch.softmax`
+- [`benchmarks/rmsnorm_triton.py`](benchmarks/rmsnorm_triton.py) — row-wise RMSNorm vs. a PyTorch reference
+- [`benchmarks/embedding_lookup.py`](benchmarks/embedding_lookup.py) — embedding gather vs. `torch.nn.functional.embedding`
 
 ## Talk / Article
 
