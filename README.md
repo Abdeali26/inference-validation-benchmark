@@ -1,28 +1,72 @@
 # inference-validation-benchmark
 
-Reproducible benchmarks and a validation checklist for ML inference optimizations — from kernel speedup to fleet savings. This repository collects a practical, hardware-agnostic way to decide whether an inference optimization is actually ready to ship: not just faster in a microbenchmark, but correct, robust across input shapes, and cheaper per query in production.
+Reproducible benchmarks and a validation checklist for ML inference optimizations — from a faster kernel to a cheaper, reliable service.
 
-## Checklist
+## The problem
 
-Before shipping an inference optimization, validate:
+An optimization can look great in a microbenchmark and still fail in production. It may be wrong on edge cases, slow on real input shapes, unstable under load, or too small a win to change cost per query.
 
-- [ ] **Correctness** — outputs match a reference implementation within an agreed numerical tolerance across representative and edge-case inputs.
-- [ ] **Tail latency** — p50, p95, and p99 latency improve (or at least do not regress), not just mean latency.
-- [ ] **Shape variance** — performance and correctness hold across the range of batch sizes, sequence lengths, and input shapes seen in production, including ragged/uneven shapes.
-- [ ] **Memory pressure** — peak memory, fragmentation, and behavior under memory pressure are measured; no OOM regressions at production concurrency.
-- [ ] **Cost-per-query** — end-to-end cost per query (compute, memory, and fleet utilization) improves, not only kernel time.
-- [ ] **Canary / rollback** — the change is rolled out behind a canary with clear success metrics, automatic rollback triggers, and a tested rollback path.
+This repo helps you answer one question before you ship:
 
-See [CHECKLIST.md](CHECKLIST.md) for the full table.
+> Is this optimization correct, robust, and actually worth it?
 
-## Benchmarks
+## What is here
 
-Triton kernels on public hardware. Each benchmark checks correctness against a PyTorch reference (including non-power-of-two shapes) before reporting median/p95 latency via `triton.testing.do_bench`. See [benchmarks/README.md](benchmarks/README.md) for methodology.
+| Benchmark | Question it answers | Report | Script |
+| --- | --- | --- | --- |
+| Kernel latency | Is the kernel faster, and by how much at p50/p99? | Baseline vs. optimized latency, speedup, hardware, shapes | [`benchmarks/kernel_latency.py`](benchmarks/kernel_latency.py) |
+| End-to-end latency | Does the gain survive the full request path? | p50/p99 latency, throughput, batch and sequence settings | [`benchmarks/e2e_latency.py`](benchmarks/e2e_latency.py) |
+| Numerical correctness | Does the output still match the reference? | Max/mean error, tolerance, failing shapes | [`benchmarks/correctness.py`](benchmarks/correctness.py) |
+| Cost per query | Does the speedup reduce serving cost? | Cost before/after, utilization, assumptions | [`benchmarks/cost_model.py`](benchmarks/cost_model.py) |
 
-- [`benchmarks/softmax_triton.py`](benchmarks/softmax_triton.py) — row-wise softmax vs. `torch.softmax`
-- [`benchmarks/rmsnorm_triton.py`](benchmarks/rmsnorm_triton.py) — row-wise RMSNorm vs. a PyTorch reference
-- [`benchmarks/embedding_lookup.py`](benchmarks/embedding_lookup.py) — embedding gather vs. `torch.nn.functional.embedding`
+No results are claimed here. Run the benchmarks on your own hardware and report what you measured.
 
-## Talk / Article
+## Quick start
 
-- Link placeholder: talk / article coming soon.
+```bash
+git clone https://github.com/Abdeali26/inference-validation-benchmark.git
+cd inference-validation-benchmark
+pip install -r requirements.txt
+
+python benchmarks/kernel_latency.py --help
+python benchmarks/correctness.py --help
+python benchmarks/e2e_latency.py --help
+python benchmarks/cost_model.py --help
+```
+
+Start with correctness. A fast but wrong kernel is not an optimization.
+
+## Validation checklist
+
+Before shipping, work through [`CHECKLIST.md`](CHECKLIST.md). In short:
+
+- [ ] Correctness checked against a reference, including edge-case shapes
+- [ ] Latency measured end to end, not only in the kernel
+- [ ] p50 and p99 reported, with warmup and enough repetitions
+- [ ] Throughput and memory checked at realistic batch sizes
+- [ ] Cost impact estimated with stated assumptions
+- [ ] Rollback plan and monitoring in place
+
+## Reporting results
+
+A useful report names:
+
+- hardware, driver, framework, and library versions
+- model, precision, batch size, and input shapes
+- baseline and optimized numbers, with p50/p99 where relevant
+- correctness tolerance and worst observed error
+- anything that did not improve, or got worse
+
+Please do not report internal or proprietary fleet numbers. Public, reproducible numbers only.
+
+## Contributing and roadmap
+
+Contributions are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). Planned work lives in [`ROADMAP.md`](ROADMAP.md).
+
+## Citation
+
+If this repo helps your work, please cite it using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button).
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
