@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "inference-validation-benchmark"
+abstract: "Reproducible benchmarks and a validation checklist for ML inference optimizations, from kernel speedup to serving cost."
+authors:
+  - given-names: "Abdeali"
+    family-names: "Patanwala"
+repository-code: "https://github.com/Abdeali26/inference-validation-benchmark"
+url: "https://github.com/Abdeali26/inference-validation-benchmark"
+license: MIT
+keywords:
+  - machine-learning
+  - inference
+  - benchmarking
+  - validation
+  - performance
