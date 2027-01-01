@@ -10,28 +10,26 @@ This repo helps you answer one question before you ship:
 
 > Is this optimization correct, robust, and actually worth it?
 
-## What is here
+## Benchmarks
 
-| Benchmark | Question it answers | Report | Script |
+| Benchmark | Question it answers | What it reports | Where |
 | --- | --- | --- | --- |
-| Kernel latency | Is the kernel faster, and by how much at p50/p99? | Baseline vs. optimized latency, speedup, hardware, shapes | [`benchmarks/kernel_latency.py`](benchmarks/kernel_latency.py) |
-| End-to-end latency | Does the gain survive the full request path? | p50/p99 latency, throughput, batch and sequence settings | [`benchmarks/e2e_latency.py`](benchmarks/e2e_latency.py) |
-| Numerical correctness | Does the output still match the reference? | Max/mean error, tolerance, failing shapes | [`benchmarks/correctness.py`](benchmarks/correctness.py) |
-| Cost per query | Does the speedup reduce serving cost? | Cost before/after, utilization, assumptions | [`benchmarks/cost_model.py`](benchmarks/cost_model.py) |
+| Triton softmax vs. PyTorch | Is the custom kernel correct and faster? | Max absolute error; median and p95 latency (ms); speedup | [`benchmarks/softmax_triton.py`](benchmarks/softmax_triton.py) |
+| Validation checklist | Is the win real end to end, and safe to ship? | Correctness, latency, throughput, memory, cost, and rollout checks | [`CHECKLIST.md`](CHECKLIST.md) |
 
-No results are claimed here. Run the benchmarks on your own hardware and report what you measured.
+No results are claimed here. Run the benchmark on your own hardware and report what you measured. See [`benchmarks/README.md`](benchmarks/README.md) for how the softmax benchmark works.
 
 ## Quick start
+
+You need a CUDA-capable GPU, PyTorch, and Triton.
 
 ```bash
 git clone https://github.com/Abdeali26/inference-validation-benchmark.git
 cd inference-validation-benchmark
-pip install -r requirements.txt
+pip install torch triton
 
-python benchmarks/kernel_latency.py --help
-python benchmarks/correctness.py --help
-python benchmarks/e2e_latency.py --help
-python benchmarks/cost_model.py --help
+python benchmarks/softmax_triton.py --help
+python benchmarks/softmax_triton.py --rows 4096 --cols 1024
 ```
 
 Start with correctness. A fast but wrong kernel is not an optimization.
@@ -42,7 +40,7 @@ Before shipping, work through [`CHECKLIST.md`](CHECKLIST.md). In short:
 
 - [ ] Correctness checked against a reference, including edge-case shapes
 - [ ] Latency measured end to end, not only in the kernel
-- [ ] p50 and p99 reported, with warmup and enough repetitions
+- [ ] Median and tail latency reported, with warmup and enough repetitions
 - [ ] Throughput and memory checked at realistic batch sizes
 - [ ] Cost impact estimated with stated assumptions
 - [ ] Rollback plan and monitoring in place
@@ -53,7 +51,7 @@ A useful report names:
 
 - hardware, driver, framework, and library versions
 - model, precision, batch size, and input shapes
-- baseline and optimized numbers, with p50/p99 where relevant
+- baseline and optimized numbers, with median and tail latency
 - correctness tolerance and worst observed error
 - anything that did not improve, or got worse
 
